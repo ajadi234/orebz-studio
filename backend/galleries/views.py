@@ -2,12 +2,16 @@
 import io
 import zipfile
 import logging
+import json
+import os
+import urllib.request
+
 from pathlib import Path
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.http import FileResponse, HttpResponse
 from django.urls import reverse
+from django.utils import timezone
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -26,6 +30,88 @@ logger = logging.getLogger(__name__)
 
 
 # ==========================================
+# RESEND EMAIL SERVICE
+# ==========================================
+
+def send_gallery_email(email, subject, message, login_link):
+    api_key = os.environ.get("RESEND_API_KEY")
+    from_email = os.environ.get("RESEND_FROM_EMAIL")
+
+    if not api_key:
+        raise ValueError("RESEND_API_KEY is not configured.")
+
+    if not from_email:
+        raise ValueError("RESEND_FROM_EMAIL is not configured.")
+
+    payload = {
+        "from": from_email,
+        "to": [email],
+        "subject": subject,
+        "text": message,
+        "html": f"""
+            <div style="font-family: Arial, sans-serif;
+                        line-height: 1.8; color: #222;">
+                <h2>OREBZ STUDIO</h2>
+
+                <p>Hello,</p>
+
+                <p>
+                    Your beautiful photographs from Orebz Studio
+                    are ready!
+                </p>
+
+                <p>
+                    Use the secure link below to access your
+                    private gallery:
+                </p>
+
+                <p>
+                    <a href="{login_link}"
+                       style="background:#222;color:white;
+                       padding:12px 20px;text-decoration:none;
+                       border-radius:5px;display:inline-block;">
+                        View My Gallery
+                    </a>
+                </p>
+
+                <p>
+                    This private access link expires in 30 minutes.
+                </p>
+
+                <p>Thank you for choosing Orebz Studio.</p>
+
+                <p>
+                    Best regards,<br>
+                    <strong>OREBZ STUDIO</strong>
+                </p>
+            </div>
+        """
+    }
+
+    request = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+
+    with urllib.request.urlopen(request, timeout=30) as response:
+        result = json.loads(
+            response.read().decode("utf-8")
+        )
+
+        if response.status not in (200, 201) or not result.get("id"):
+            raise ValueError(
+                "Resend did not confirm the email."
+            )
+
+        return result
+
+
+# ==========================================
 # DIRECT GALLERY ACCESS
 # ==========================================
 
@@ -39,7 +125,9 @@ class GalleryAccessView(APIView):
         if not email or not access_token:
             return Response(
                 {
-                    "error": "Email and gallery access code are required."
+                    "error": (
+                        "Email and gallery access code are required."
+                    )
                 },
                 status=status.HTTP_400_BAD_REQUEST
             )
@@ -162,12 +250,11 @@ OREBZ STUDIO
 """
 
         try:
-            send_mail(
+            send_gallery_email(
+                email=email,
                 subject=subject,
                 message=message,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[email],
-                fail_silently=False,
+                login_link=login_link,
             )
 
         except Exception:
@@ -188,12 +275,9 @@ OREBZ STUDIO
                 status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
 
-        # Record when the gallery access email was sent.
+        # Record when the gallery access email was accepted.
         published_galleries.update(
-            delivered_at=__import__(
-                "django.utils.timezone",
-                fromlist=["now"]
-            ).now()
+            delivered_at=timezone.now()
         )
 
         return Response(
