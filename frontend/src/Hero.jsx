@@ -7,11 +7,10 @@ import "./Hero.css";
 // OREBZ STUDIO CONTACT DETAILS
 // ======================================
 
-// Replace with the real WhatsApp number.
-// Use international format without + or spaces.
 const WHATSAPP_NUMBER = "2349027676110";
-
 const INSTAGRAM_LINK = "https://www.instagram.com/orebz_studio/";
+
+const PORTFOLIO_API_URL = "https://orebz-studio.onrender.com/api/portfolio/";
 
 const whatsappLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
   "Hello Orebz Studio, I would like to make an enquiry."
@@ -137,58 +136,6 @@ const slides = [
 ];
 
 // ======================================
-// PORTFOLIO PHOTOS
-// ======================================
-
-const portfolioItems = [
-  {
-    title: "Wedding Photography",
-    category: "WEDDINGS",
-    image: getPhoto("orebz-wedding-01.jpg"),
-  },
-  {
-    title: "Portrait Photography",
-    category: "PORTRAITS",
-    image: getPhoto("portrait-01.jpg"),
-  },
-  {
-    title: "Graduation Moments",
-    category: "GRADUATION",
-    image: getPhoto("graduation-01.jpg"),
-  },
-  {
-    title: "Birthday Celebrations",
-    category: "BIRTHDAYS",
-    image: getPhoto("birthday-01.jpg"),
-  },
-  {
-    title: "Couple Photography",
-    category: "COUPLES",
-    image: getPhoto("couple-01.jpg"),
-  },
-  {
-    title: "Outdoor Photography",
-    category: "OUTDOOR",
-    image: getPhoto("outdoor-01.jpg"),
-  },
-  {
-    title: "Studio Photography",
-    category: "STUDIO",
-    image: getPhoto("studio-01.jpg"),
-  },
-  {
-    title: "Creative Portraits",
-    category: "PORTRAITS",
-    image: getPhoto("portrait-04.jpg"),
-  },
-  {
-    title: "Wedding Moments",
-    category: "WEDDINGS",
-    image: getPhoto("wedding-02.jpg"),
-  },
-];
-
-// ======================================
 // SERVICES
 // ======================================
 
@@ -226,6 +173,65 @@ const services = [
 function Hero() {
   const [currentSlide, setCurrentSlide] = useState(0);
 
+  const [portfolioItems, setPortfolioItems] = useState([]);
+  const [portfolioLoading, setPortfolioLoading] = useState(true);
+  const [portfolioError, setPortfolioError] = useState("");
+  const [portfolioRetry, setPortfolioRetry] = useState(0);
+
+  // Load published portfolio photographs uploaded through Django Admin.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadPortfolio = async () => {
+      setPortfolioLoading(true);
+      setPortfolioError("");
+
+      try {
+        const response = await fetch(PORTFOLIO_API_URL, {
+          method: "GET",
+          headers: { Accept: "application/json" },
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Portfolio request failed (${response.status}).`);
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error("The portfolio API returned an unexpected response.");
+        }
+
+        const items = data
+          .filter((photo) => photo && (photo.thumbnail || photo.image))
+          .map((photo) => ({
+            id: photo.id,
+            title: photo.title || "Orebz Studio Photography",
+            category: photo.category || "PHOTOGRAPHY",
+            image: photo.thumbnail || photo.image,
+          }));
+
+        setPortfolioItems(items);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Unable to load Orebz Studio portfolio:", error);
+          setPortfolioError(
+            "We couldn't load our portfolio right now. Please try again."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setPortfolioLoading(false);
+        }
+      }
+    };
+
+    loadPortfolio();
+
+    return () => controller.abort();
+  }, [portfolioRetry]);
+
   // Automatically change slides every 6 seconds.
   useEffect(() => {
     const timer = setInterval(() => {
@@ -236,7 +242,6 @@ function Hero() {
   }, []);
 
   // Preload the current and next hero photographs.
-  // This helps the next slide appear more quickly.
   useEffect(() => {
     const nextIndex = (currentSlide + 1) % slides.length;
 
@@ -430,32 +435,49 @@ function Hero() {
           </p>
         </div>
 
-        <div className="portfolio-grid">
-          {portfolioItems.map((item, index) => (
-            <article className="portfolio-card" key={item.title}>
-              <div className="portfolio-image">
-                {item.image ? (
+        {portfolioLoading ? (
+          <p className="portfolio-status" role="status">
+            Loading our latest photographs...
+          </p>
+        ) : portfolioError ? (
+          <div className="portfolio-status" role="alert">
+            <p>{portfolioError}</p>
+            <button
+              type="button"
+              className="dark-button"
+              onClick={() => setPortfolioRetry((value) => value + 1)}
+            >
+              Try Again
+            </button>
+          </div>
+        ) : portfolioItems.length === 0 ? (
+          <p className="portfolio-status">
+            New photographs are coming soon. Please check back shortly.
+          </p>
+        ) : (
+          <div className="portfolio-grid">
+            {portfolioItems.map((item, index) => (
+              <article className="portfolio-card" key={item.id}>
+                <div className="portfolio-image">
                   <img
                     src={item.image}
                     alt={item.title}
                     loading="lazy"
                     decoding="async"
                   />
-                ) : (
-                  <div className="image-placeholder">Orebz Studio</div>
-                )}
 
-                <div className="portfolio-overlay">
-                  <span>{item.category}</span>
-                  <h3>{item.title}</h3>
-                  <span className="portfolio-number">
-                    0{index + 1} ↗
-                  </span>
+                  <div className="portfolio-overlay">
+                    <span>{item.category}</span>
+                    <h3>{item.title}</h3>
+                    <span className="portfolio-number">
+                      {String(index + 1).padStart(2, "0")} ↗
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
-        </div>
+              </article>
+            ))}
+          </div>
+        )}
 
         <div className="section-button-wrapper">
           <Link to="/client-galleries" className="dark-button">

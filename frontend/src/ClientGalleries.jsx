@@ -13,8 +13,9 @@ function ClientGalleries() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [galleries, setGalleries] = useState([]);
+  const [downloadUrl, setDownloadUrl] = useState("");
 
-  // REQUEST GALLERY ACCESS
+  // REQUEST PRIVATE GALLERY ACCESS
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -30,9 +31,10 @@ function ClientGalleries() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            Accept: "application/json",
           },
           body: JSON.stringify({
-            email: email.trim(),
+            email: email.trim().toLowerCase(),
           }),
         }
       );
@@ -46,7 +48,7 @@ function ClientGalleries() {
 
       if (!response.ok) {
         throw new Error(
-          data.message || "Something went wrong."
+          data.message || "We could not process your request."
         );
       }
 
@@ -58,13 +60,15 @@ function ClientGalleries() {
       setMessage(data.message);
       setView("link-generated");
     } catch (err) {
-      setError(err.message || "Please try again.");
+      setError(
+        err.message || "Something went wrong. Please try again."
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  // VERIFY PRIVATE LOGIN LINK
+  // VERIFY PRIVATE GALLERY LOGIN LINK
   useEffect(() => {
     const verifyLogin = async () => {
       const params = new URLSearchParams(window.location.search);
@@ -74,10 +78,16 @@ function ClientGalleries() {
 
       setLoading(true);
       setView("verifying");
+      setError("");
 
       try {
         const response = await fetch(
-          `${API_URL}/verify-login/?token=${encodeURIComponent(token)}`
+          `${API_URL}/verify-login/?token=${encodeURIComponent(token)}`,
+          {
+            headers: {
+              Accept: "application/json",
+            },
+          }
         );
 
         const data = await response.json();
@@ -85,11 +95,13 @@ function ClientGalleries() {
         if (!response.ok) {
           throw new Error(
             data.message ||
-            "Your login link is invalid or expired."
+            "Your gallery link is invalid or expired."
           );
         }
 
         setGalleries(data.galleries || []);
+        setDownloadUrl(data.download_url || "");
+        setEmail(data.email || "");
         setView("gallery");
 
         window.history.replaceState(
@@ -98,7 +110,7 @@ function ClientGalleries() {
           window.location.pathname
         );
       } catch (err) {
-        setError(err.message);
+        setError(err.message || "Unable to verify your gallery.");
         setView("verification-error");
       } finally {
         setLoading(false);
@@ -113,6 +125,7 @@ function ClientGalleries() {
     setEmail("");
     setSearchedEmail("");
     setGalleries([]);
+    setDownloadUrl("");
     setMessage("");
     setError("");
     setView("form");
@@ -137,8 +150,8 @@ function ClientGalleries() {
           </h1>
 
           <p className="gallery-intro">
-            Enter the email address you used when
-            booking to access your private photographs.
+            Enter the email address you used when booking
+            to access your private photographs.
           </p>
 
           <form onSubmit={handleSubmit} className="gallery-form">
@@ -184,11 +197,11 @@ function ClientGalleries() {
 
           <p className="gallery-intro">
             If you booked with a different email,
-            sign out and try that one, or let us know.
+            try that address or contact us.
           </p>
 
           <button type="button" onClick={handleSignOut}>
-            Sign out ({searchedEmail})
+            Try another email
           </button>
 
           <a href="/#contact" className="gallery-back">
@@ -220,14 +233,16 @@ function ClientGalleries() {
         </section>
       )}
 
-      {/* LOGIN LINK REQUESTED */}
+      {/* EMAIL SENT */}
       {view === "link-generated" && (
         <section className="gallery-access">
           <p className="gallery-eyebrow">OREBZ STUDIO</p>
 
-          <h1>You're almost there.</h1>
+          <h1>Check your inbox.</h1>
 
-          <p className="gallery-intro">{message}</p>
+          <p className="gallery-intro">
+            {message}
+          </p>
 
           <a href="/" className="gallery-back">
             ← Back to website
@@ -235,9 +250,11 @@ function ClientGalleries() {
         </section>
       )}
 
-      {/* VERIFYING */}
+      {/* VERIFYING LOGIN */}
       {view === "verifying" && (
         <section className="gallery-access">
+          <p className="gallery-eyebrow">OREBZ STUDIO</p>
+
           <h1>Verifying your access...</h1>
 
           <p className="gallery-intro">
@@ -249,11 +266,13 @@ function ClientGalleries() {
       {/* VERIFICATION ERROR */}
       {view === "verification-error" && (
         <section className="gallery-access">
+          <p className="gallery-eyebrow">OREBZ STUDIO</p>
+
           <h1>Unable to access your gallery.</h1>
 
           <p className="gallery-error">{error}</p>
 
-          <button onClick={handleSignOut}>
+          <button type="button" onClick={handleSignOut}>
             Request a new login link
           </button>
 
@@ -263,18 +282,30 @@ function ClientGalleries() {
         </section>
       )}
 
-      {/* CLIENT GALLERY */}
+      {/* PRIVATE CLIENT GALLERY */}
       {view === "gallery" && (
         <section className="gallery-results">
           <p className="gallery-eyebrow">OREBZ STUDIO</p>
 
           <h1>Your Private Collection</h1>
 
+          <p className="gallery-intro">
+            Welcome back, {email}.
+            Enjoy your special memories.
+          </p>
+
           {galleries.map((gallery) => (
-            <div key={gallery.id}>
+            <div
+              className="client-gallery"
+              key={gallery.id}
+            >
               <h2>{gallery.title}</h2>
 
               <p>Welcome, {gallery.client_name}.</p>
+
+              {gallery.description && (
+                <p>{gallery.description}</p>
+              )}
 
               <div className="client-photo-grid">
                 {gallery.photos?.length > 0 ? (
@@ -286,6 +317,8 @@ function ClientGalleries() {
                       <img
                         src={photo.image}
                         alt={photo.caption || gallery.title}
+                        loading="lazy"
+                        decoding="async"
                       />
 
                       {photo.caption && (
@@ -294,13 +327,27 @@ function ClientGalleries() {
                     </div>
                   ))
                 ) : (
-                  <p>No photographs have been added yet.</p>
+                  <p>
+                    No photographs have been added yet.
+                  </p>
                 )}
               </div>
             </div>
           ))}
 
-          <button onClick={handleSignOut}>
+          {downloadUrl && (
+            <a
+              href={downloadUrl}
+              className="gallery-download-button"
+            >
+              Download All Photos
+            </a>
+          )}
+
+          <button
+            type="button"
+            onClick={handleSignOut}
+          >
             Sign Out
           </button>
         </section>
