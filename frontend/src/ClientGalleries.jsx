@@ -2,8 +2,10 @@
 import { useEffect, useState } from "react";
 import "./ClientGalleries.css";
 
-const API_URL =
-  "https://orebz-studio.onrender.com/api/galleries";
+// Automatically select the correct backend.
+const API_URL = import.meta.env.DEV
+  ? "http://127.0.0.1:8000/api/galleries"
+  : "https://orebz-studio.onrender.com/api/galleries";
 
 function ClientGalleries() {
   const [email, setEmail] = useState("");
@@ -22,22 +24,21 @@ function ClientGalleries() {
     setLoading(true);
     setError("");
     setMessage("");
-    setSearchedEmail(email.trim().toLowerCase());
+
+    const normalizedEmail = email.trim().toLowerCase();
+    setSearchedEmail(normalizedEmail);
 
     try {
-      const response = await fetch(
-        `${API_URL}/request-login/`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            email: email.trim().toLowerCase(),
-          }),
-        }
-      );
+      const response = await fetch(`${API_URL}/request-login/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          email: normalizedEmail,
+        }),
+      });
 
       const data = await response.json();
 
@@ -57,7 +58,7 @@ function ClientGalleries() {
         return;
       }
 
-      setMessage(data.message);
+      setMessage(data.message || "A secure login link has been sent to your email.");
       setView("link-generated");
     } catch (err) {
       setError(
@@ -94,8 +95,7 @@ function ClientGalleries() {
 
         if (!response.ok) {
           throw new Error(
-            data.message ||
-            "Your gallery link is invalid or expired."
+            data.message || "Your gallery link is invalid or expired."
           );
         }
 
@@ -104,13 +104,16 @@ function ClientGalleries() {
         setEmail(data.email || "");
         setView("gallery");
 
+        // Remove the login token from the browser address.
         window.history.replaceState(
           {},
           document.title,
           window.location.pathname
         );
       } catch (err) {
-        setError(err.message || "Unable to verify your gallery.");
+        setError(
+          err.message || "Unable to verify your gallery."
+        );
         setView("verification-error");
       } finally {
         setLoading(false);
@@ -290,8 +293,7 @@ function ClientGalleries() {
           <h1>Your Private Collection</h1>
 
           <p className="gallery-intro">
-            Welcome back, {email}.
-            Enjoy your special memories.
+            Welcome back, {email}. Enjoy your special memories.
           </p>
 
           {galleries.map((gallery) => (
@@ -303,45 +305,24 @@ function ClientGalleries() {
 
               <p>Welcome, {gallery.client_name}.</p>
 
-              {gallery.description && (
-                <p>{gallery.description}</p>
-              )}
-
-              <div className="client-photo-grid">
-                {gallery.photos?.length > 0 ? (
-                  gallery.photos.map((photo) => (
-                    <div
-                      className="client-photo"
-                      key={photo.id}
-                    >
-                      <img
-                        src={photo.image}
-                        alt={photo.caption || gallery.title}
-                        loading="lazy"
-                        decoding="async"
-                      />
-
-                      {photo.caption && (
-                        <p>{photo.caption}</p>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <p>
-                    No photographs have been added yet.
-                  </p>
-                )}
-              </div>
+              <p>
+                Private gallery for {gallery.client_name}.
+              </p>
             </div>
           ))}
 
-          {downloadUrl && (
+          {downloadUrl ? (
             <a
               href={downloadUrl}
               className="gallery-download-button"
             >
               Download All Photos
             </a>
+          ) : (
+            <p className="gallery-error">
+              Your download link is currently unavailable.
+              Please contact Orebz Studio.
+            </p>
           )}
 
           <button

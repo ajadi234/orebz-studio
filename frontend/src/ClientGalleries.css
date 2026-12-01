@@ -1,22 +1,27 @@
 
-/* ==========================================
-   OREBZ STUDIO - CLIENT GALLERIES
-========================================== */
+/* =========================================
+   OREBZ STUDIO - PRIVATE CLIENT GALLERIES
+   LEFT IMAGE + RIGHT CONTENT
+========================================= */
 
 .client-galleries {
   min-height: 100vh;
   width: 100%;
-  padding: 100px 6%;
-  background: #f7f3ec;
-  color: #171717;
+  padding: 60px 5%;
   display: flex;
+  justify-content: flex-end;
   align-items: center;
   position: relative;
-  box-sizing: border-box;
+  isolation: isolate;
   overflow: hidden;
+
+  background: #15120f;
+  color: #f7f3eb;
+  font-family: "Georgia", "Times New Roman", serif;
+  box-sizing: border-box;
 }
 
-/* LEFT IMAGE - EXISTING OREBZ PHOTO */
+/* LEFT SIDE IMAGE */
 
 .client-galleries::before {
   content: "";
@@ -25,123 +30,149 @@
   left: 0;
   width: 45%;
   height: 100%;
+  z-index: -1;
+
   background:
     linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0.05),
-      rgba(0, 0, 0, 0.4)
+      to right,
+      rgba(10, 9, 8, 0.08),
+      rgba(10, 9, 8, 0.12),
+      #15120f
     ),
-    url("./assets/images/portrait-04.webp")
-      center center / cover no-repeat;
-  z-index: 0;
+    url("./assets/images/portrait-04.webp");
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
-.client-galleries::after {
-  content: "OREBZ STUDIO  |  YOUR MEMORIES, BEAUTIFULLY PRESERVED";
-  position: absolute;
-  bottom: 35px;
-  left: 30px;
-  color: #fff;
-  font-size: 10px;
-  letter-spacing: 2px;
-  z-index: 1;
-}
+/* MAIN CONTAINERS */
 
-/* ==========================================
-   LOGIN AND MESSAGE CONTENT
-========================================== */
-
-.gallery-access {
+.gallery-access,
+.gallery-results {
   position: relative;
-  z-index: 2;
+  z-index: 1;
+
   width: 48%;
-  max-width: 600px;
+  max-width: 620px;
   margin-left: auto;
+  margin-right: 2%;
+
   text-align: center;
+  padding: 55px 45px;
+
+  background: rgba(17, 16, 14, 0.91);
+  backdrop-filter: blur(12px);
+
+  border: 1px solid rgba(193, 160, 103, 0.45);
+  border-radius: 5px;
+
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.5);
+  box-sizing: border-box;
 }
+
+/* BRAND */
 
 .gallery-eyebrow {
-  color: #a65c32;
-  font-size: 11px;
-  letter-spacing: 4px;
+  color: #c5a46d;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
   font-weight: 700;
-  margin-bottom: 22px;
+  letter-spacing: 6px;
+  margin: 0 0 35px;
 }
 
-.gallery-access h1 {
-  font-size: clamp(35px, 4vw, 55px);
-  line-height: 1.15;
-  font-weight: 500;
-  margin-bottom: 20px;
+/* HEADINGS */
+
+.gallery-access h1,
+.gallery-results h1 {
+  font-size: clamp(32px, 4vw, 48px);
+  line-height: 1.2;
+  font-weight: 400;
+  letter-spacing: -1px;
+  margin: 0 0 20px;
+  color: #f7f3eb;
 }
 
 .gallery-access h1 span {
-  color: #a65c32;
+  color: #c5a46d;
+  font-style: italic;
 }
 
 .gallery-intro {
-  color: #777;
-  line-height: 1.9;
-  max-width: 450px;
-  margin: 0 auto 35px;
+  max-width: 490px;
+  margin: 0 auto 30px;
+  color: #d0cbc1;
+  font-family: Arial, sans-serif;
   font-size: 14px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
 }
 
-/* ==========================================
-   EMAIL FORM
-========================================== */
+/* EMAIL FORM */
 
 .gallery-form {
   display: flex;
   flex-direction: column;
   text-align: left;
   gap: 12px;
-  padding: 35px;
-  background: #fff;
-  border: 1px solid #e6dfd5;
-  border-radius: 4px;
-  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.05);
+  margin-top: 35px;
 }
 
 .gallery-form label {
+  color: #d8c29c;
+  font-family: Arial, sans-serif;
   font-size: 12px;
   font-weight: 600;
-  margin-top: 8px;
-  color: #333;
+  letter-spacing: 1px;
 }
 
 .gallery-form input {
   width: 100%;
   padding: 16px;
-  border: 1px solid #ddd;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(197, 164, 109, 0.45);
   border-radius: 3px;
-  outline: none;
+  color: #fff;
+  font-family: Arial, sans-serif;
   font-size: 14px;
-  background: #fff;
-  color: #171717;
+  outline: none;
   box-sizing: border-box;
 }
 
 .gallery-form input:focus {
-  border-color: #a65c32;
+  border-color: #c5a46d;
+  box-shadow: 0 0 0 2px rgba(197, 164, 109, 0.15);
 }
 
-.gallery-form button {
-  margin-top: 15px;
-  padding: 17px;
-  border: none;
+.gallery-form input::placeholder {
+  color: #aaa49a;
+}
+
+/* BUTTONS */
+
+.gallery-form button,
+.gallery-access > button,
+.gallery-results > button {
+  min-height: 52px;
+  padding: 15px 25px;
+  background: #c5a46d;
+  color: #171512;
+  border: 1px solid #c5a46d;
   border-radius: 3px;
-  background: #171717;
-  color: #fff;
+  font-family: Arial, sans-serif;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 2px;
+  text-transform: uppercase;
   cursor: pointer;
-  transition: 0.3s ease;
+  transition: all 0.3s ease;
 }
 
-.gallery-form button:hover {
-  background: #a65c32;
+.gallery-form button:hover,
+.gallery-access > button:hover {
+  background: transparent;
+  color: #e4c999;
 }
 
 .gallery-form button:disabled {
@@ -149,222 +180,194 @@
   cursor: not-allowed;
 }
 
-/* ==========================================
-   NOT FOUND / NOT READY MESSAGES
-========================================== */
+/* GALLERY CARD */
 
-.gallery-access > p {
-  color: #777;
-  line-height: 1.9;
-  font-size: 14px;
+.client-gallery {
+  width: 100%;
+  margin: 40px auto 30px;
+  padding: 35px 25px;
+  background: rgba(197, 164, 109, 0.09);
+  border: 1px solid rgba(197, 164, 109, 0.4);
+  border-radius: 4px;
+  box-sizing: border-box;
 }
 
-.gallery-access > p strong,
-.gallery-access > p b {
-  color: #171717;
+.client-gallery::before {
+  content: "";
+  display: block;
+  width: 45px;
+  height: 1px;
+  background: #c5a46d;
+  margin: 0 auto 24px;
 }
 
-/* ==========================================
-   ACTION LINKS AND BUTTONS
-========================================== */
-
-.gallery-access a,
-.gallery-access button {
-  transition: all 0.3s ease;
+.client-gallery h2 {
+  color: #e4c999;
+  font-size: clamp(23px, 4vw, 30px);
+  font-weight: 400;
+  margin: 0 0 20px;
+  line-height: 1.4;
 }
 
-/* Links inside message screens */
+.client-gallery p {
+  color: #d0cbc1;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
 
-.gallery-access a {
-  color: #a65c32;
+/* DOWNLOAD BUTTON */
+
+.gallery-download-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  margin: 25px auto 15px;
+  padding: 18px 24px;
+  background: #c5a46d;
+  color: #171512;
+  border: 1px solid #c5a46d;
+  border-radius: 3px;
   text-decoration: none;
-  font-weight: 600;
-}
-
-.gallery-access a:hover {
-  color: #171717;
-}
-
-/* Contact and back links */
-
-.gallery-access a[href*="#contact"],
-.gallery-access a[href="/"],
-.gallery-access a[href*="localhost"] {
-  display: inline-block;
-  margin: 10px 5px;
-  padding: 13px 20px;
-  border: 1px solid #171717;
-  border-radius: 3px;
-  color: #171717;
+  font-family: Arial, sans-serif;
   font-size: 12px;
-  letter-spacing: 0.5px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: all 0.3s ease;
+  box-sizing: border-box;
 }
 
-.gallery-access a[href*="#contact"]:hover,
-.gallery-access a[href="/"]:hover,
-.gallery-access a[href*="localhost"]:hover {
-  background: #171717;
+.gallery-download-button::before {
+  content: "↓";
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.gallery-download-button:hover {
+  background: transparent;
+  color: #e4c999;
+  transform: translateY(-2px);
+}
+
+/* SIGN OUT */
+
+.gallery-results > button {
+  width: 100%;
+  max-width: 220px;
+  margin: 12px auto 0;
+  background: transparent;
+  color: #c5a46d;
+}
+
+.gallery-results > button:hover {
+  background: #c5a46d;
+  color: #171512;
+}
+
+/* BACK LINKS */
+
+.gallery-back {
+  display: inline-block;
+  margin: 25px 10px 0;
+  color: #c5a46d;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.gallery-back:hover {
   color: #fff;
 }
 
-/* Sign out button */
-
-.gallery-access button {
-  display: inline-block;
-  margin: 10px 5px;
-  padding: 13px 22px;
-  border: none;
-  border-radius: 3px;
-  background: #171717;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.gallery-access button:hover {
-  background: #a65c32;
-}
-
-/* Error message */
+/* ERROR MESSAGES */
 
 .gallery-error {
-  color: #c62828;
-  margin-top: 20px;
+  color: #e9a09a;
+  font-family: Arial, sans-serif;
   font-size: 13px;
   line-height: 1.7;
+  margin: 20px 0;
 }
 
-/* ==========================================
-   CLIENT GALLERY RESULTS
-========================================== */
-
-.gallery-results {
-  position: relative;
-  z-index: 2;
-  width: 52%;
-  max-width: 850px;
-  margin-left: auto;
-}
-
-.gallery-results h2 {
-  font-size: clamp(28px, 3vw, 40px);
-  font-weight: 500;
-  margin-bottom: 12px;
-}
-
-.gallery-results > p:not(.gallery-eyebrow) {
-  color: #777;
-  margin-bottom: 30px;
-  line-height: 1.8;
-  font-size: 14px;
-}
-
-.client-photo-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
-}
-
-.client-photo {
-  overflow: hidden;
-  border-radius: 3px;
-  background: #e6dfd5;
-  aspect-ratio: 4 / 5;
-}
-
-.client-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.6s ease;
-}
-
-.client-photo:hover img {
-  transform: scale(1.05);
-}
-
-/* ==========================================
-   TABLET
-========================================== */
+/* TABLET */
 
 @media (max-width: 900px) {
   .client-galleries {
-    padding-left: 5%;
-    padding-right: 5%;
+    padding: 45px 3%;
   }
 
   .client-galleries::before {
-    width: 38%;
+    width: 40%;
   }
 
-  .gallery-access {
-    width: 56%;
-  }
-
+  .gallery-access,
   .gallery-results {
-    width: 58%;
-  }
-
-  .gallery-form {
-    padding: 25px;
+    width: 56%;
+    margin-right: 1%;
+    padding: 40px 28px;
   }
 }
 
-/* ==========================================
-   MOBILE
-========================================== */
+/* MOBILE */
 
-@media (max-width: 650px) {
+@media (max-width: 600px) {
   .client-galleries {
-    display: block;
-    padding: 300px 6% 60px;
     min-height: 100vh;
+    padding: 35px 15px;
+    justify-content: center;
+    align-items: flex-start;
   }
 
   .client-galleries::before {
+    width: 100%;
+    height: 38%;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 260px;
-  }
 
-  .client-galleries::after {
-    top: 225px;
-    bottom: auto;
-    left: 18px;
-    font-size: 8px;
-    letter-spacing: 1.5px;
+    background:
+      linear-gradient(
+        to bottom,
+        rgba(10, 9, 8, 0.1),
+        #15120f
+      ),
+      url("./assets/images/portrait-04.webp");
+
+    background-size: cover;
+    background-position: center 30%;
   }
 
   .gallery-access,
   .gallery-results {
     width: 100%;
-    max-width: 100%;
-    margin: 0 auto;
+    max-width: 500px;
+    margin: 30vh auto 0;
+    padding: 40px 22px;
   }
 
-  .gallery-access h1 {
-    font-size: 36px;
+  .gallery-eyebrow {
+    font-size: 10px;
+    letter-spacing: 4px;
+    margin-bottom: 28px;
   }
 
-  .gallery-form {
-    padding: 25px 20px;
+  .gallery-access h1,
+  .gallery-results h1 {
+    font-size: 32px;
   }
 
-  .client-photo-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+  .client-gallery {
+    padding: 28px 18px;
   }
 
-  .gallery-results h2 {
-    font-size: 28px;
-  }
-}
-
-@media (max-width: 380px) {
-  .client-photo-grid {
-    grid-template-columns: 1fr;
+  .gallery-download-button {
+    font-size: 11px;
+    letter-spacing: 1.5px;
   }
 }

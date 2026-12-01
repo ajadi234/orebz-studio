@@ -2,9 +2,6 @@
 import io
 import zipfile
 import logging
-import json
-import os
-import urllib.request
 
 from pathlib import Path
 
@@ -18,11 +15,14 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 
+from bookings.email_service import send_transactional_email
+
 from .models import (
     Gallery,
     GalleryLoginToken,
     GalleryDownloadToken,
 )
+
 from .serializers import GallerySerializer
 
 
@@ -30,85 +30,75 @@ logger = logging.getLogger(__name__)
 
 
 # ==========================================
-# RESEND EMAIL SERVICE
+# BREVO EMAIL SERVICE
 # ==========================================
 
 def send_gallery_email(email, subject, message, login_link):
-    api_key = os.environ.get("RESEND_API_KEY")
-    from_email = os.environ.get("RESEND_FROM_EMAIL")
 
-    if not api_key:
-        raise ValueError("RESEND_API_KEY is not configured.")
+    html_content = f"""
+    <div style="
+        font-family: Arial, sans-serif;
+        line-height: 1.8;
+        color: #222;
+        max-width: 600px;
+        margin: auto;
+        padding: 25px;
+    ">
 
-    if not from_email:
-        raise ValueError("RESEND_FROM_EMAIL is not configured.")
+        <h2 style="letter-spacing: 2px;">
+            OREBZ STUDIO
+        </h2>
 
-    payload = {
-        "from": from_email,
-        "to": [email],
-        "subject": subject,
-        "text": message,
-        "html": f"""
-            <div style="font-family: Arial, sans-serif;
-                        line-height: 1.8; color: #222;">
-                <h2>OREBZ STUDIO</h2>
+        <p>Hello,</p>
 
-                <p>Hello,</p>
+        <p>
+            Your beautiful photographs from Orebz Studio
+            are ready!
+        </p>
 
-                <p>
-                    Your beautiful photographs from Orebz Studio
-                    are ready!
-                </p>
+        <p>
+            Use the secure link below to access your
+            private gallery:
+        </p>
 
-                <p>
-                    Use the secure link below to access your
-                    private gallery:
-                </p>
+        <p style="margin: 30px 0;">
+            <a href="{login_link}"
+               style="
+                    background: #222;
+                    color: white;
+                    padding: 14px 24px;
+                    text-decoration: none;
+                    border-radius: 5px;
+                    display: inline-block;
+               ">
+                View My Gallery
+            </a>
+        </p>
 
-                <p>
-                    <a href="{login_link}"
-                       style="background:#222;color:white;
-                       padding:12px 20px;text-decoration:none;
-                       border-radius:5px;display:inline-block;">
-                        View My Gallery
-                    </a>
-                </p>
+        <p>
+            This private access link expires in 30 minutes.
+        </p>
 
-                <p>
-                    This private access link expires in 30 minutes.
-                </p>
+        <p>
+            Thank you for choosing Orebz Studio.
+            We hope you enjoy your memories!
+        </p>
 
-                <p>Thank you for choosing Orebz Studio.</p>
+        <p>
+            Best regards,<br>
+            <strong>OREBZ STUDIO</strong>
+        </p>
 
-                <p>
-                    Best regards,<br>
-                    <strong>OREBZ STUDIO</strong>
-                </p>
-            </div>
-        """
-    }
+    </div>
+    """
 
-    request = urllib.request.Request(
-        "https://api.resend.com/emails",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
+    return send_transactional_email(
+        email=email,
+        subject=subject,
+        message=message,
+        html_content=html_content,
+        recipient_name=None,
     )
-
-    with urllib.request.urlopen(request, timeout=30) as response:
-        result = json.loads(
-            response.read().decode("utf-8")
-        )
-
-        if response.status not in (200, 201) or not result.get("id"):
-            raise ValueError(
-                "Resend did not confirm the email."
-            )
-
-        return result
 
 
 # ==========================================
@@ -119,6 +109,7 @@ class GalleryAccessView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+
         email = request.data.get("email", "").strip()
         access_token = request.data.get("access_token", "").strip()
 
@@ -165,6 +156,7 @@ class GalleryLoginRequestView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+
         email = request.data.get("email", "").strip().lower()
 
         if not email:
@@ -179,7 +171,6 @@ class GalleryLoginRequestView(APIView):
             client_email__iexact=email
         )
 
-        # Check whether the email belongs to a gallery.
         if not galleries.exists():
             return Response(
                 {
@@ -191,7 +182,6 @@ class GalleryLoginRequestView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        # Check whether any gallery is published.
         published_galleries = galleries.filter(
             is_published=True
         )
@@ -219,7 +209,6 @@ class GalleryLoginRequestView(APIView):
             email=email
         )
 
-        # Build the frontend private gallery link.
         frontend_url = settings.FRONTEND_URL.rstrip("/")
 
         login_link = (
@@ -275,7 +264,6 @@ OREBZ STUDIO
                 status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
 
-        # Record when the gallery access email was accepted.
         published_galleries.update(
             delivered_at=timezone.now()
         )
@@ -301,6 +289,7 @@ class GalleryVerifyLoginView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
+
         token = request.query_params.get("token", "").strip()
 
         if not token:
@@ -346,7 +335,7 @@ class GalleryVerifyLoginView(APIView):
             context={"request": request}
         )
 
-        # Create a separate temporary download token.
+        # Create a separate seven-day download token.
         download_token = GalleryDownloadToken.objects.create(
             email=login_token.email
         )
@@ -358,7 +347,7 @@ class GalleryVerifyLoginView(APIView):
 
         download_link = request.build_absolute_uri(download_path)
 
-        # Mark the login link as used.
+        # Mark login link as used.
         login_token.is_used = True
         login_token.save(update_fields=["is_used"])
 
@@ -367,7 +356,7 @@ class GalleryVerifyLoginView(APIView):
                 "email": login_token.email,
                 "galleries": serializer.data,
                 "download_url": download_link,
-                "download_expires_in": "24 hours",
+                "download_expires_in": "7 days",
             },
             status=status.HTTP_200_OK
         )
@@ -381,11 +370,13 @@ class GalleryDownloadView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request, token):
+
         download_token = GalleryDownloadToken.objects.filter(
             token=token
         ).first()
 
         if not download_token or not download_token.is_valid():
+
             return HttpResponse(
                 """
                 <!DOCTYPE html>
@@ -502,6 +493,7 @@ class GalleryDownloadView(APIView):
         ) as zip_file:
 
             for gallery in galleries:
+
                 for photo in gallery.photos.all():
 
                     if not photo.image:

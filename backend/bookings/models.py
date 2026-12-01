@@ -1,6 +1,3 @@
-from django.db import models
-
-# Create your models here.
 
 from django.db import models
 
@@ -18,6 +15,7 @@ class Booking(models.Model):
     STATUS_CHOICES = [
         ("Pending", "Pending"),
         ("Confirmed", "Confirmed"),
+        ("Rejected", "Rejected"),
         ("Completed", "Completed"),
         ("Cancelled", "Cancelled"),
     ]
@@ -33,7 +31,6 @@ class Booking(models.Model):
 
     preferred_date = models.DateField()
     location = models.CharField(max_length=200)
-
     message = models.TextField(blank=True)
 
     status = models.CharField(
@@ -46,4 +43,3 @@ class Booking(models.Model):
 
     def __str__(self):
         return f"{self.full_name} - {self.service}"
-
